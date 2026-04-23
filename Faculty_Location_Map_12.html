@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IIA Faculty Location Map</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Georgia, serif; background: #f8f6f0; color: #2c2c2a; padding: 1.25rem; }
+h1 { font-size: 20px; font-weight: 400; color: #1F3864; margin-bottom: 0.2rem; }
+.sub { font-size: 11px; color: #aaa; margin-bottom: 1rem; font-style: italic; }
+.btn-row { display: flex; gap: 8px; margin-bottom: 1rem; }
+.vbtn { font-family: Georgia, serif; font-size: 12px; padding: 6px 18px; border: 1px solid #C0C8D8; border-radius: 20px; background: #fff; cursor: pointer; color: #555; }
+.vbtn.on { background: #1F3864; color: #fff; border-color: #1F3864; }
+#tooltip { position: fixed; background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 7px 11px; font-size: 11px; font-family: Georgia, serif; pointer-events: none; display: none; z-index: 9999; box-shadow: 0 3px 12px rgba(0,0,0,0.15); }
+.layout { display: flex; gap: 1rem; align-items: flex-start; }
+.map-side { flex: 1; min-width: 0; }
+.list-side { width: 240px; flex-shrink: 0; }
+.sbox { background: #fff; border: 1px solid #e0dcd4; border-radius: 8px; overflow: hidden; }
+.shdr { background: #1F3864; color: #fff; padding: 9px 13px; font-size: 12px; }
+.shdr em { opacity: 0.6; font-size: 10px; margin-left: 5px; font-style: normal; }
+.sempty { padding: 1.5rem 1rem; text-align: center; color: #ccc; font-size: 11px; font-style: italic; }
+.fi { padding: 9px 13px; border-bottom: 1px solid #f5f0e8; }
+.fi:last-child { border-bottom: none; }
+.fn { font-size: 12px; font-weight: bold; color: #1F3864; margin-bottom: 2px; }
+.ft { font-size: 10px; color: #999; margin-bottom: 3px; line-height: 1.35; }
+.fb { display: flex; gap: 4px; flex-wrap: wrap; }
+.badge { font-size: 9px; padding: 1px 5px; border-radius: 8px; }
+.br { background: #1F3864; color: #fff; }
+.bs { background: #E2EFDA; color: #375623; }
+.be { background: #EBF0F8; color: #1F3864; }
+.legend { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.legend span { font-size: 10px; color: #999; }
+.sws { display: flex; gap: 1px; }
+.sw { width: 18px; height: 10px; border-radius: 2px; }
+.hint { font-size: 10px; color: #bbb; font-style: italic; margin-top: 4px; }
+.bubble-wrap { display: flex; flex-wrap: wrap; gap: 2rem; justify-content: center; padding: 2rem 1rem; }
+.bitem { text-align: center; }
+.bcircle { border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; margin: 0 auto 6px; }
+.blabel { font-size: 11px; color: #555; }
+.bnote { text-align: center; font-size: 10px; color: #bbb; padding: 0 0 1rem; }
+</style>
+</head>
+<body>
+
+<h1>IIA Faculty — Location Map</h1>
+<p class="sub">129 facilitators with location data &nbsp;·&nbsp; 80 United States &nbsp;·&nbsp; 34 Canada &nbsp;·&nbsp; 15 Caribbean &amp; International</p>
+
+<div class="btn-row">
+  <button class="vbtn on" id="btn-us">United States</button>
+  <button class="vbtn" id="btn-ca">Canada</button>
+  <button class="vbtn" id="btn-intl">Caribbean &amp; International</button>
+</div>
+
+<div id="tooltip"></div>
+
+<div id="view-us">
+  <div class="layout">
+    <div class="map-side">
+      <div id="map-us"></div>
+      <div class="legend">
+        <span>Count:</span>
+        <div class="sws">
+          <div class="sw" style="background:#B5D4F4;"></div>
+          <div class="sw" style="background:#6BAED6;"></div>
+          <div class="sw" style="background:#378ADD;"></div>
+          <div class="sw" style="background:#185FA5;"></div>
+          <div class="sw" style="background:#042C53;"></div>
+        </div>
+        <span>1&nbsp;to&nbsp;9</span>
+        <div class="sw" style="background:#E8E6DE;border:1px solid #ccc;"></div>
+        <span>None</span>
+      </div>
+      <p class="hint">Click a state to see faculty</p>
+    </div>
+    <div class="list-side">
+      <div class="sbox">
+        <div class="shdr" id="shdr">Select a state <em id="scnt"></em></div>
+        <div id="slist"><div class="sempty">Click any state to view faculty.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="view-ca" style="display:none;">
+  <div class="layout">
+    <div class="map-side">
+      <div class="bubble-wrap" id="ca-bubbles"></div>
+      <p class="bnote">+ 5 listed as &ldquo;Canada&rdquo; without province detail</p>
+      <p class="hint">Click a bubble to see faculty</p>
+    </div>
+    <div class="list-side">
+      <div class="sbox">
+        <div class="shdr" id="shdr-ca">Select a province <em id="scnt-ca"></em></div>
+        <div id="slist-ca"><div class="sempty">Click any bubble to view faculty.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="view-intl" style="display:none;">
+  <div class="layout">
+    <div class="map-side">
+      <div class="bubble-wrap" id="intl-bubbles"></div>
+      <p class="hint">Click a bubble to see faculty</p>
+    </div>
+    <div class="list-side">
+      <div class="sbox">
+        <div class="shdr" id="shdr-intl">Select a country <em id="scnt-intl"></em></div>
+        <div id="slist-intl"><div class="sempty">Click any bubble to view faculty.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+var SF = {"Minnesota": [{"name": "Alecia Reinhardt", "title": "Vice President at Wells Fargo Bank, N.A.", "expertise": "Leadership & Soft Skills", "rank": 36, "score": 4.26}, {"name": "Tonya Arnold-Tornquist", "title": "Global Head of Operational Control Assurance, CBRE IA&R", "expertise": "Internal Audit Fundamentals", "rank": 52, "score": 4.85}, {"name": "Don Espersen", "title": "Independent Internal Audit Advisor", "expertise": "Quality Assessment", "rank": 90, "score": 4.69}, {"name": "Charles (Chuck) Denninger", "title": "Charles T. Denninger Department Director Internal Audit (CAE)", "expertise": "Internal Audit Fundamentals", "rank": 104, "score": 4.57}], "Ohio": [{"name": "Alison Williams", "title": "GRC and IT Consultant Manager for Acclarity", "expertise": "Internal Audit Fundamentals", "rank": 19, "score": 4.78}], "Pennsylvania": [{"name": "Ben Fiscus", "title": "Audit Director - PNC", "expertise": "Technology / IT Auditing", "rank": 58, "score": 3.83}], "Utah": [{"name": "Jodi Bailey", "title": "", "expertise": "Internal Audit Fundamentals", "rank": 23, "score": 4.93}, {"name": "Carl Canlas", "title": "Assistant Professor - Utah Valley University", "expertise": "Cybersecurity", "rank": null, "score": null}], "Tennessee": [{"name": "Catherine Flinn", "title": "Educator", "expertise": "Internal Audit Fundamentals", "rank": 5, "score": 4.68}, {"name": "Tammy Wiseman", "title": "Senior Auditor, Defense Contract Audit Agency (DCAA)", "expertise": "Internal Audit Fundamentals", "rank": 26, "score": 4.3}], "California": [{"name": "Vicki McIntyre", "title": "President, FirstPlus Resolutions, Inc", "expertise": "Risk Management", "rank": 12, "score": 4.38}, {"name": "Cecilia Pham", "title": "Director, Financial Compliance at L.A. Care", "expertise": "Leadership & Soft Skills", "rank": null, "score": null}], "Wisconsin": [{"name": "Chris Semrow", "title": "Sr Mgr, BDO", "expertise": "Cybersecurity", "rank": 71, "score": 3.8}, {"name": "Greg Duckert", "title": "Virtual Governance Institute", "expertise": "Agile Auditing", "rank": null, "score": null}], "Colorado": [{"name": "Dana Pearce", "title": "Executive Director, Risk", "expertise": "Internal Audit Fundamentals", "rank": 22, "score": 4.53}, {"name": "Sean Samp", "title": "V2X; Sr Process Integration Manager (May 2025-current) / Sr Internal Audit Manager", "expertise": "Internal Audit Fundamentals", "rank": 54, "score": 3.78}, {"name": "Cindi Stetson", "title": "Principal, Cindi Stetson CIA, CGAP. LLC", "expertise": "Leadership & Soft Skills", "rank": 105, "score": 5.0}], "Florida": [{"name": "Jimmy Parker", "title": "Adjunct Professor, University of Central Florida", "expertise": "Internal Audit Fundamentals", "rank": 3, "score": 4.78}, {"name": "Deusdedit C. (DC) Kiyemba", "title": "Internal Auditor - City of Pompano Beach, FL", "expertise": "Internal Audit Fundamentals", "rank": 28, "score": 4.65}, {"name": "Mark R. Brice", "title": "Retired (effective March 2026)", "expertise": "", "rank": 62, "score": 4.24}, {"name": "Keith Edward Johnson", "title": "Keith E. Johnson CPA PA", "expertise": "Internal Audit Fundamentals", "rank": 69, "score": 4.22}, {"name": "Joe Martins", "title": "Chief of Internal Audit, Citizens Property Insurance Corporation", "expertise": "Leadership & Soft Skills", "rank": 75, "score": 5.0}, {"name": "Mark R. Kolman", "title": "Mark R Kolman Consultant", "expertise": "Risk Management", "rank": 78, "score": 4.3}, {"name": "Jacqueline Borneo", "title": "DoD", "expertise": "Internal Audit Fundamentals", "rank": 113, "score": 4.5}, {"name": "David Mancina", "title": "Adjunct Faculty University of Phoenix", "expertise": "Internal Audit Fundamentals", "rank": null, "score": null}, {"name": "Monica L Sykes", "title": "Internal Audit Consultant", "expertise": "Risk Management", "rank": null, "score": null}], "Texas": [{"name": "Deanna Sullivan", "title": "Principal, SullivanSolutions", "expertise": "Internal Audit Fundamentals", "rank": 37, "score": 5.0}, {"name": "Rachael Moyer", "title": "Lead Internal Auditor, Oceaneering", "expertise": "Internal Audit Fundamentals", "rank": 43, "score": 4.78}, {"name": "Lori Cox", "title": "Chief Internal Auditor, Dallas College", "expertise": "Internal Audit Fundamentals", "rank": 84, "score": 4.5}, {"name": "Theresa Watson", "title": "Audit Manager & City of Houston", "expertise": "Risk Management", "rank": 88, "score": 4.43}], "Illinois": [{"name": "Debbie Kretchmar", "title": "Managing Director, Internal Audit and Compliance at Wespath Investments and Benefits", "expertise": "Internal Audit Fundamentals", "rank": 68, "score": 4.5}, {"name": "Jay Wagner", "title": "Chief Audit Expert", "expertise": "Internal Audit Fundamentals", "rank": 97, "score": 4.77}, {"name": "Joanna Smith", "title": "Director of Internal Audit, Ventas, Inc.", "expertise": "Fraud", "rank": 102, "score": 4.38}, {"name": "James T. Enstrom", "title": "SVP, Chief Audit Executive", "expertise": "Internal Audit Fundamentals", "rank": null, "score": null}], "Alabama": [{"name": "Derry Herring", "title": "Chief Audit Executive", "expertise": "Internal Audit Fundamentals", "rank": null, "score": null}, {"name": "John William McDaniel", "title": "Director of Internal Audit-The University of Alabama System", "expertise": "Internal Audit Fundamentals", "rank": null, "score": null}], "Georgia": [{"name": "Jonnie T Keith", "title": "JonSherr Enterprises", "expertise": "Internal Audit Fundamentals", "rank": 25, "score": 4.3}, {"name": "Jeannie Alday", "title": "Director of Internal Audit, Chatham County GA", "expertise": "Internal Audit Fundamentals", "rank": 106, "score": 4.74}, {"name": "Sabriya Westley", "title": "VP Compliance Testing", "expertise": "Internal Audit Fundamentals", "rank": 110, "score": 4.3}, {"name": "Durran Dunn", "title": "Bennett Thrasher", "expertise": "Leadership & Soft Skills", "rank": null, "score": null}], "Michigan": [{"name": "Eulonda N Whitmore", "title": "Wayne State University", "expertise": "Internal Audit Fundamentals", "rank": 17, "score": 4.35}, {"name": "Michael Peters", "title": "Audit Director - Oakland University", "expertise": "Risk Management", "rank": 27, "score": 4.62}, {"name": "Jeff Doroh", "title": "Director, Business Operations at United Container Company", "expertise": "Internal Audit Fundamentals", "rank": 44, "score": 4.74}], "North Carolina": [{"name": "Harold J. Manasa", "title": "Owner. Harold J. Manasa, CPA, PLLC", "expertise": "Internal Audit Fundamentals", "rank": 100, "score": 4.84}, {"name": "Felicia Stokes", "title": "Audit Manager - Professional Practices, Truist Bank", "expertise": "Internal Audit Fundamentals", "rank": null, "score": null}], "Virginia": [{"name": "Jason Franzen", "title": "Managing Director, Audit Practice Support", "expertise": "Leadership & Soft Skills", "rank": 2, "score": 4.75}, {"name": "Goli Ayazi Trump", "title": "Global Head of Risk, Amazon", "expertise": "Leadership & Soft Skills", "rank": 46, "score": 4.89}, {"name": "Susan Verghese", "title": "Team Lead, IIA External Quality Assessment", "expertise": "Quality Assessment", "rank": 61, "score": 4.96}], "New York": [{"name": "Trisha L. Silvasy", "title": "Montclair State University - Director of Internal Audit (CAE)", "expertise": "Internal Audit Fundamentals", "rank": 13, "score": 4.83}, {"name": "Sherry A. Rodriguez", "title": "BOA", "expertise": "Leadership & Soft Skills", "rank": 30, "score": 4.54}, {"name": "Marilyn Rodkin", "title": "Executive Director - Retired - New York Blood Center", "expertise": "Internal Audit Fundamentals", "rank": 40, "score": 4.2}, {"name": "Melanie R Fredericks", "title": "Vice President Internal Controls", "expertise": "Internal Audit Fundamentals", "rank": 41, "score": 4.26}, {"name": "Hania Abrous-McCarthy", "title": "Managing Director, Gladclif Consulting", "expertise": "Governance", "rank": null, "score": null}], "Massachusetts": [{"name": "Hernan Murdock", "title": "Facilitator \u2013 Self", "expertise": "Leadership & Soft Skills", "rank": 15, "score": 4.76}, {"name": "Thomas Alger", "title": "Chief Financial Officer, Executive Office of Health and Human Services RI", "expertise": "Internal Audit Fundamentals", "rank": 39, "score": 4.93}], "Oklahoma": [{"name": "Jami Shine", "title": "Corporate and IT Audit Manager, QuikTrip Corporation", "expertise": "Internal Audit Fundamentals", "rank": 21, "score": 4.9}, {"name": "Jonathan Boyett", "title": "Phillips 66", "expertise": "Internal Audit Fundamentals", "rank": 63, "score": 4.55}, {"name": "Rebecca Goza", "title": "Ulta Beauty", "expertise": "Cybersecurity", "rank": 83, "score": 4.91}, {"name": "Zachary Bowen", "title": "Lead Financial Accountant - Devon Energy", "expertise": "ESG & Sustainability", "rank": null, "score": null}], "Montana": [{"name": "Jim Pellegrini", "title": "Retired Deputy Legislative Auditor State of Montana", "expertise": "Internal Audit Fundamentals", "rank": 95, "score": 4.5}], "Arizona": [{"name": "Stacey Linch", "title": "Deputy City Auditor, City of Phoenix", "expertise": "Internal Audit Fundamentals", "rank": 14, "score": 4.5}, {"name": "Robert Kuling", "title": "Principal - VLRB Holdings", "expertise": "Risk Management", "rank": 35, "score": 4.17}, {"name": "Vickie Murphy", "title": "Arizona DOT", "expertise": "Internal Audit Fundamentals", "rank": 37, "score": 5.0}, {"name": "John Evancevich", "title": "Senior Audit Manager", "expertise": "Internal Audit Fundamentals", "rank": 47, "score": 4.56}, {"name": "Mike Jacka", "title": "Chief Creative Pilot - FPACTS", "expertise": "Leadership & Soft Skills", "rank": 56, "score": 4.39}, {"name": "Joy Gray", "title": "Clinical Professor, Arizona State University", "expertise": "Internal Audit Fundamentals", "rank": 89, "score": 4.09}], "Iowa": [{"name": "Kambam Reddi", "title": "Retired VP of Internal Auditing", "expertise": "Internal Audit Fundamentals", "rank": 9, "score": 4.57}, {"name": "Zack Weatherspoon", "title": "Director, Sustainability & John Deere", "expertise": "Agile Auditing", "rank": 77, "score": 5.0}], "South Carolina": [{"name": "Kevin Strother", "title": "Information Systems Auditor, Sr. Principal", "expertise": "Cybersecurity", "rank": null, "score": null}], "Alaska": [{"name": "Lance Allen Johnson", "title": "VP Internal Audit Northrim Bank", "expertise": "Internal Audit Fundamentals", "rank": null, "score": null}], "Connecticut": [{"name": "Mark R. Trojanowski", "title": "Director, Internal Audit AMSC", "expertise": "Internal Audit Fundamentals", "rank": 49, "score": 4.73}], "Arkansas": [{"name": "Megan E Hall", "title": "Chief Information and Infrastructure Officer, First National Bank Paragould AR", "expertise": "Technology / IT Auditing", "rank": 7, "score": 4.75}], "New Jersey": [{"name": "Michael Fucilli", "title": "MAS Audit Services", "expertise": "Internal Audit Fundamentals", "rank": 6, "score": 4.85}, {"name": "Thomas P. Thomas", "title": "Senior Control Mgr.", "expertise": "Internal Audit Fundamentals", "rank": 74, "score": 4.5}], "Wyoming": [{"name": "Patrick Dominick", "title": "Board Chair, Jackson Hole Conservation Alliance", "expertise": "Internal Audit Fundamentals", "rank": 50, "score": 4.67}], "New Mexico": [{"name": "Richard Teubner", "title": "Retired Former CAE - Previously with Saudi Aramco IA, CAE for a subsidiary", "expertise": "Ethics & Professionalism", "rank": null, "score": null}], "Louisiana": [{"name": "Samantha Frost", "title": "Ochsner Health - Supervisor", "expertise": "Internal Audit Fundamentals", "rank": 42, "score": 4.35}], "Indiana": [{"name": "Teresa Snedigar", "title": "Director Internal Controls and Compliance, Inotiv", "expertise": "Risk Management", "rank": 33, "score": 4.63}], "Maine": [{"name": "Todd Moore", "title": "4-time CAE / Independent IA and ERM consultant", "expertise": "Risk Management", "rank": 92, "score": 4.54}], "South Dakota": [{"name": "Tony Redlinger", "title": "Director, Internal Audit; NorthWestern Energy", "expertise": "Technology / IT Auditing", "rank": null, "score": null}]};
+var USD = {"Florida":9,"Arizona":6,"New York":5,"Minnesota":4,"Texas":4,"Illinois":4,"Georgia":4,"Oklahoma":4,"Colorado":3,"Michigan":3,"Virginia":3,"Utah":2,"Tennessee":2,"California":2,"Wisconsin":2,"Alabama":2,"North Carolina":2,"Massachusetts":2,"Iowa":2,"New Jersey":2,"Ohio":1,"Pennsylvania":1,"Montana":1,"South Carolina":1,"Alaska":1,"Connecticut":1,"Arkansas":1,"Wyoming":1,"New Mexico":1,"Louisiana":1,"Indiana":1,"Maine":1,"South Dakota":1};
+var CAD = {"Ontario":15,"Alberta":5,"Saskatchewan":3,"Quebec":2,"British Columbia":2,"Manitoba":2};
+var CA_FACULTY = {"Ontario": [{"name": "Laura De Luca", "title": "Audit Consultant, Bizmente Inc.", "expertise": "Internal Audit Fundamentals", "rank": 1, "score": 4.66}, {"name": "Neel Shah", "title": "Independent / Former Director / CAE at Deloitte Canada", "expertise": "Leadership & Soft Skills", "rank": 10, "score": 4.54}, {"name": "Kelly Reynolds", "title": "Forensic Investigator, Treasury Board Secretariat (Province of Ontario)", "expertise": "Leadership & Soft Skills", "rank": 11, "score": 4.81}, {"name": "Breen Agnew", "title": "President, Breen Agnew Consulting Inc.", "expertise": "Technology / IT Auditing", "rank": 16, "score": 4.2}, {"name": "Michael Malcolm", "title": "Manager, IT Compliance and Advisory, Just Energy.", "expertise": "Technology / IT Auditing", "rank": 45, "score": 4.79}, {"name": "Hugues-Albert (H-A) Sully", "title": "President, HAS Audit and Consulting Inc.", "expertise": "Internal Audit Fundamentals", "rank": 51, "score": 4.39}, {"name": "Marianne Avarello", "title": "Self-employed", "expertise": "Risk Management", "rank": 60, "score": 4.67}, {"name": "Giuseppe (Joe) Rauti", "title": "Director, Internal Audit, Deloitte Canada", "expertise": "Internal Audit Fundamentals", "rank": 98, "score": 4.72}, {"name": "Alexander Makrygiannis", "title": "Managing Director and Chief Auditor, Ontario Teachers' Pension Plan", "expertise": "Change Management", "rank": null, "score": null}, {"name": "Colin Shaw", "title": "Global Head of Internal Audit (Former) - OMERS", "expertise": "Agile Auditing", "rank": null, "score": null}, {"name": "Ehsan Torkaman-zehi", "title": "CEO and Managing Partner of AiAware Corporation", "expertise": "Risk Management", "rank": null, "score": null}, {"name": "James Christopher McDevitt", "title": "Vice President, Corporate Services and Chief Financial Officer, Wellington Health Care Alliance", "expertise": "Risk Management", "rank": null, "score": null}, {"name": "Jawwad Aslam", "title": "Senior Manager Audit, OpenText", "expertise": "Internal Audit Fundamentals", "rank": null, "score": null}, {"name": "Perla Habchi", "title": "Internal Audit Project Leader - Government of Canada", "expertise": "Emerging Risks", "rank": null, "score": null}, {"name": "Sheddine Bennett", "title": "Adjunct Professor, Humber Polytechnic", "expertise": "Risk Management", "rank": null, "score": null}], "Quebec": [{"name": "Anne Muriel Duprat", "title": "Head of Internal Audit", "expertise": "Governance", "rank": null, "score": null}, {"name": "Sophie Frenette", "title": "Senior Analyst, Public Service Commission", "expertise": "Ethics & Professionalism", "rank": null, "score": null}], "British Columbia": [{"name": "Ariko Greenfield", "title": "Director, Internal Audit and Advisory Services (CAE), Surrey School District", "expertise": "Ethics & Professionalism", "rank": null, "score": null}, {"name": "Patricia Howard", "title": "P Howard - consultant", "expertise": "Internal Audit Fundamentals", "rank": null, "score": null}], "Saskatchewan": [{"name": "Brenda Youle", "title": "Director, Internal Audit", "expertise": "Internal Audit Fundamentals", "rank": 18, "score": 4.8}, {"name": "David Helberg", "title": "Chief, Internal Audit Services & Corporate Ethics, Privacy Officer, Cameco Corporation", "expertise": "Leadership & Soft Skills", "rank": 34, "score": 4.92}, {"name": "Sohail Saleem", "title": "President and CEO, Solarus Consulting Services", "expertise": "Internal Audit Fundamentals", "rank": null, "score": null}], "Alberta": [{"name": "Rosemarie Chinchilla", "title": "Self-employed", "expertise": "Internal Audit Fundamentals", "rank": 4, "score": 4.01}, {"name": "Edwin Ryl", "title": "Consultant, Engage Audit Ltd.", "expertise": "Internal Audit Fundamentals", "rank": 8, "score": 4.06}, {"name": "Richard Arthurs", "title": "MNP", "expertise": "Internal Audit Fundamentals", "rank": 57, "score": 4.67}, {"name": "Cameron Ollenberger", "title": "Partner, Enterprise Risk Services, MNP", "expertise": "Internal Audit Fundamentals", "rank": null, "score": null}, {"name": "Geoffrey Smith", "title": "Director, Data Analytics & Insights | AIMCo", "expertise": "Artificial Intelligence (AI)", "rank": null, "score": null}], "Manitoba": [{"name": "Cindra Leclerc", "title": "Director Internal Audit. The North West Company", "expertise": "Internal Audit Fundamentals", "rank": null, "score": null}, {"name": "Stacey Wowchuk", "title": "Senior Manager, MNP", "expertise": "Internal Audit Fundamentals", "rank": null, "score": null}]};
+var INTL = {"Saint Kitts and Nevis": [{"name": "Alamina A Trotman", "title": "Acting Director, Internal Audit - Eastern Caribbean Central Bank", "expertise": "Internal Audit Fundamentals", "rank": 64, "score": 3.61}], "Bahamas": [{"name": "Anishka Collie", "title": "ATC Financial Advisors & Consultants", "expertise": "Internal Audit Fundamentals", "rank": 112, "score": 3.67}], "Trinidad and Tobago": [{"name": "Shawn Greg Isaac", "title": "PowerGen", "expertise": "Internal Audit Fundamentals", "rank": 20, "score": 4.12}, {"name": "Natasha Elias-Wilson", "title": "Group Chief Internal Auditor", "expertise": "Internal Audit Fundamentals", "rank": 29, "score": 3.97}, {"name": "Anthony Jones", "title": "Consultant", "expertise": "Internal Audit Fundamentals", "rank": 31, "score": 4.71}, {"name": "Rita Purdeen-Nandlal", "title": "Senior Manager - Internal Audit", "expertise": "ESG & Sustainability", "rank": 32, "score": 4.27}, {"name": "Daniella Williams", "title": "DANIELLA WILLIAMS - CONSULTANT", "expertise": "Internal Audit Fundamentals", "rank": 59, "score": 3.67}, {"name": "Miriam Wilson-Edwards", "title": "Group Internal Auditor (Chief Audit Executive)", "expertise": "Leadership & Soft Skills", "rank": 70, "score": 4.42}, {"name": "Donna Miller", "title": "Chief Internal Auditor, First Citizens Group", "expertise": "Internal Audit Fundamentals", "rank": 82, "score": 4.43}, {"name": "Larry Kowlessar", "title": "Port Authority of Trinidad - Internal Audit Manager", "expertise": "Internal Audit Fundamentals", "rank": 93, "score": 4.36}, {"name": "Sunil Babooram", "title": "Chief Internal Auditor - National Petroleum Marketing Company", "expertise": "Internal Audit Fundamentals", "rank": 109, "score": 4.5}, {"name": "Shamira Ramkissoon", "title": "Internal Auditor - UDeCOTT", "expertise": "Internal Audit Fundamentals", "rank": null, "score": null}], "Barbados": [{"name": "Lisa Watson", "title": "Audit Director - CIBC Caribbean Bank Limited", "expertise": "Internal Audit Fundamentals", "rank": 114, "score": 4.25}], "United Arab Emirates": [{"name": "Muhammad Junaid Khan", "title": "Vice President - Value Creation @ Etisalat Group", "expertise": "Governance", "rank": null, "score": null}], "Switzerland": [{"name": "Nam Phong Ho", "title": "Senior Advisor, Alpha Flow Zenith LLC", "expertise": "Governance", "rank": null, "score": null}]};
+var INTL_COUNTS = {"Trinidad and Tobago":10,"Barbados":1,"Bahamas":1,"Saint Kitts and Nevis":1,"United Arab Emirates":1,"Switzerland":1};
+var FIPS = {"01":"Alabama","02":"Alaska","04":"Arizona","05":"Arkansas","06":"California","08":"Colorado","09":"Connecticut","10":"Delaware","12":"Florida","13":"Georgia","15":"Hawaii","16":"Idaho","17":"Illinois","18":"Indiana","19":"Iowa","20":"Kansas","21":"Kentucky","22":"Louisiana","23":"Maine","24":"Maryland","25":"Massachusetts","26":"Michigan","27":"Minnesota","28":"Mississippi","29":"Missouri","30":"Montana","31":"Nebraska","32":"Nevada","33":"New Hampshire","34":"New Jersey","35":"New Mexico","36":"New York","37":"North Carolina","38":"North Dakota","39":"Ohio","40":"Oklahoma","41":"Oregon","42":"Pennsylvania","44":"Rhode Island","45":"South Carolina","46":"South Dakota","47":"Tennessee","48":"Texas","49":"Utah","50":"Vermont","51":"Virginia","53":"Washington","54":"West Virginia","55":"Wisconsin","56":"Wyoming"};
+
+var tt = document.getElementById("tooltip");
+function showTip(e,n,c) { tt.style.display="block"; tt.innerHTML="<strong>"+n+"</strong><br>"+c+" facilitator"+(c!==1?"s":"")+(c>0?"<br><span style='color:#aaa;font-size:9px;'>Click to see list</span>":""); tt.style.left=(e.clientX+12)+"px"; tt.style.top=(e.clientY-8)+"px"; }
+function hideTip() { tt.style.display="none"; }
+
+var blue = d3.scaleQuantize().range(["#B5D4F4","#6BAED6","#378ADD","#185FA5","#042C53"]);
+function gc(v,mx) { if(!v) return "#E8E6DE"; blue.domain([1,mx]); return blue(v); }
+
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+var elShdr = null, elScnt = null, elSlist = null;
+
+function initSidebarRefs() {
+  elShdr  = document.getElementById("shdr");
+  elScnt  = document.getElementById("scnt");
+  elSlist = document.getElementById("slist");
+}
+
+function sidebar(state) {
+  if (!elShdr) initSidebarRefs();
+  if (!elShdr || !elScnt || !elSlist) return;
+  var fac = SF[state] || [];
+  elShdr.textContent = state;
+  elScnt.textContent = fac.length ? "("+fac.length+")" : "";
+  if (!fac.length) { elSlist.innerHTML = "<div class='sempty'>No faculty data.</div>"; return; }
+  elSlist.innerHTML = fac.map(function(f) {
+    var b="";
+    if(f.rank) b+="<span class='badge br'>#"+f.rank+"</span>";
+    if(f.score) b+="<span class='badge bs'>"+f.score+"</span>";
+    if(f.expertise) b+="<span class='badge be'>"+esc(f.expertise)+"</span>";
+    return "<div class='fi'><div class='fn'>"+esc(f.name)+"</div>"+(f.title?"<div class='ft'>"+esc(f.title)+"</div>":"")+(b?"<div class='fb'>"+b+"</div>":"")+"</div>";
+  }).join("");
+}
+
+var usDrawn = false;
+
+function drawUS() {
+  if (usDrawn) return;
+  usDrawn = true;
+  var mx = Math.max.apply(null, Object.values(USD));
+  d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json").then(function(us) {
+    var cont = document.getElementById("map-us");
+    var w = cont.offsetWidth || 500;
+    var h = Math.round(w * 0.62);
+    var proj = d3.geoAlbersUsa().scale(w*1.25).translate([w/2,h/2]);
+    var pg = d3.geoPath(proj);
+    var feats = topojson.feature(us, us.objects.states).features;
+    var svg = d3.select(cont).append("svg").attr("viewBox","0 0 "+w+" "+h).attr("width","100%").style("border-radius","8px").style("cursor","pointer");
+    svg.append("rect").attr("width",w).attr("height",h).attr("fill","#D6E8F5").attr("rx",8);
+    svg.selectAll("path.sp").data(feats).join("path").attr("class","sp")
+      .attr("d", pg)
+      .attr("fill", function(d){ var n=FIPS[String(d.id).padStart(2,"0")]||""; return gc(USD[n]||0,mx); })
+      .attr("stroke","#fff").attr("stroke-width",0.8)
+      .on("mousemove", function(e,d){ var n=FIPS[String(d.id).padStart(2,"0")]||""; showTip(e,n,USD[n]||0); })
+      .on("mouseleave", hideTip)
+      .attr("data-state", function(d){ return FIPS[String(d.id).padStart(2,"0")]||""; })
+      .on("click", function(e,d){
+        hideTip();
+        var n = this.getAttribute("data-state");
+        if(!n) return;
+        svg.selectAll(".sp").attr("stroke","#fff").attr("stroke-width",0.6);
+        d3.select(this).attr("stroke","#FFD700").attr("stroke-width",2.5).raise();
+        sidebar(n);
+      });
+    svg.selectAll("text.sl").data(feats.filter(function(d){ var n=FIPS[String(d.id).padStart(2,"0")]||""; return USD[n]>0; }))
+      .join("text").attr("class","sl")
+      .attr("transform", function(d){ var c=pg.centroid(d); return (c&&!isNaN(c[0]))?"translate("+c+")":"translate(-999,-999)"; })
+      .attr("text-anchor","middle").attr("dy","0.35em")
+      .attr("font-size", function(d){ var n=FIPS[String(d.id).padStart(2,"0")]||""; return (USD[n]||0)>=5?12:9; })
+      .attr("fill", function(d){ var n=FIPS[String(d.id).padStart(2,"0")]||""; return (USD[n]||0)>=3?"#fff":"#1F3864"; })
+      .attr("font-family","Georgia,serif").attr("pointer-events","none")
+      .text(function(d){ var n=FIPS[String(d.id).padStart(2,"0")]||""; return USD[n]||""; });
+  }).catch(function(){
+    document.getElementById("map-us").innerHTML="<p style='padding:2rem;color:#999;text-align:center;'>Could not load map data.</p>";
+  });
+}
+
+var elCaShdr = null, elCaScnt = null, elCaSlist = null;
+
+function initCaSidebarRefs() {
+  elCaShdr  = document.getElementById("shdr-ca");
+  elCaScnt  = document.getElementById("scnt-ca");
+  elCaSlist = document.getElementById("slist-ca");
+}
+
+function sidebarCa(province) {
+  if (!elCaShdr) initCaSidebarRefs();
+  if (!elCaShdr) return;
+  var fac = CA_FACULTY[province] || [];
+  elCaShdr.textContent = province;
+  elCaScnt.textContent = fac.length ? "("+fac.length+")" : "";
+  if (!fac.length) { elCaSlist.innerHTML = "<div class='sempty'>No faculty data.</div>"; return; }
+  elCaSlist.innerHTML = fac.map(function(f) {
+    var b="";
+    if(f.rank) b+="<span class='badge br'>#"+f.rank+"</span>";
+    if(f.score) b+="<span class='badge bs'>"+f.score+"</span>";
+    if(f.expertise) b+="<span class='badge be'>"+esc(f.expertise)+"</span>";
+    return "<div class='fi'><div class='fn'>"+esc(f.name)+"</div>"+(f.title?"<div class='ft'>"+esc(f.title)+"</div>":"")+(b?"<div class='fb'>"+b+"</div>":"")+"</div>";
+  }).join("");
+}
+
+function drawCA() {
+  var order = ["Ontario","Alberta","Saskatchewan","Quebec","British Columbia","Manitoba"];
+  var mx = Math.max.apply(null, Object.values(CAD));
+  var rScale = d3.scaleSqrt().domain([0,mx]).range([22,72]);
+  blue.domain([1,mx]);
+  document.getElementById("ca-bubbles").innerHTML = order.map(function(n){
+    var c = CAD[n], r = rScale(c);
+    var short = n.replace("British Columbia","BC");
+    return "<div class='bitem'><div class='bcircle' style='width:"+r*2+"px;height:"+r*2+"px;background:"+gc(c,mx)+";font-size:"+(c>=5?16:12)+"px;cursor:pointer;' id='cb-"+n.replace(/ /g,'_')+"'>"+c+"</div><div class='blabel'>"+short+"</div></div>";
+  }).join("");
+  order.forEach(function(n) {
+    var el = document.getElementById("cb-"+n.replace(/ /g,"_"));
+    if (!el) return;
+    el.addEventListener("click", function() {
+      var all = document.getElementById("ca-bubbles").querySelectorAll(".bcircle");
+      for (var i=0;i<all.length;i++) all[i].style.outline="none";
+      el.style.outline = "3px solid #FFD700";
+      sidebarCa(n);
+    });
+  });
+}
+
+function drawIntl() {
+  var mx = Math.max.apply(null, Object.values(INTL_COUNTS));
+  var rScale = d3.scaleSqrt().domain([0,mx]).range([20,68]);
+  blue.domain([1,mx]);
+  var order = ["Trinidad and Tobago","Barbados","Bahamas","Saint Kitts and Nevis","United Arab Emirates","Switzerland"];
+  document.getElementById("intl-bubbles").innerHTML = order.map(function(n){
+    var c = INTL_COUNTS[n];
+    var r = rScale(c);
+    var short = n.replace("Trinidad and Tobago","T&T").replace("Saint Kitts and Nevis","St. Kitts").replace("United Arab Emirates","UAE");
+    return "<div class='bitem'><div class='bcircle' style='width:"+r*2+"px;height:"+r*2+"px;background:"+gc(c,mx)+";font-size:"+(c>=5?16:12)+"px;cursor:pointer;' id='ib-"+n.replace(/ /g,"_")+"'>"+c+"</div><div class='blabel'>"+short+"</div></div>";
+  }).join("");
+  order.forEach(function(n) {
+    var el = document.getElementById("ib-"+n.replace(/ /g,"_"));
+    if (!el) return;
+    el.addEventListener("click", function() {
+      var all = document.getElementById("intl-bubbles").querySelectorAll(".bcircle");
+      for (var i=0;i<all.length;i++) all[i].style.outline="none";
+      el.style.outline="3px solid #FFD700";
+      sidebarIntl(n);
+    });
+  });
+}
+
+var elIntlShdr = null, elIntlScnt = null, elIntlSlist = null;
+
+function initIntlSidebarRefs() {
+  elIntlShdr  = document.getElementById("shdr-intl");
+  elIntlScnt  = document.getElementById("scnt-intl");
+  elIntlSlist = document.getElementById("slist-intl");
+}
+
+function sidebarIntl(country) {
+  if (!elIntlShdr) initIntlSidebarRefs();
+  if (!elIntlShdr) return;
+  var fac = INTL[country] || [];
+  elIntlShdr.textContent = country;
+  elIntlScnt.textContent = fac.length ? "("+fac.length+")" : "";
+  if (!fac.length) { elIntlSlist.innerHTML = "<div class='sempty'>No faculty data.</div>"; return; }
+  elIntlSlist.innerHTML = fac.map(function(f) {
+    var b="";
+    if(f.rank) b+="<span class='badge br'>#"+f.rank+"</span>";
+    if(f.score) b+="<span class='badge bs'>"+f.score+"</span>";
+    if(f.expertise) b+="<span class='badge be'>"+esc(f.expertise)+"</span>";
+    return "<div class='fi'><div class='fn'>"+esc(f.name)+"</div>"+(f.title?"<div class='ft'>"+esc(f.title)+"</div>":"")+(b?"<div class='fb'>"+b+"</div>":"")+"</div>";
+  }).join("");
+}
+
+var elBtnUs  = document.getElementById("btn-us");
+var elBtnCa  = document.getElementById("btn-ca");
+var elViewUs = document.getElementById("view-us");
+var elViewCa = document.getElementById("view-ca");
+
+var elBtnIntl  = document.getElementById("btn-intl");
+var elViewIntl = document.getElementById("view-intl");
+
+elBtnUs.addEventListener("click", function() {
+  elBtnUs.className = "vbtn on"; elBtnCa.className = "vbtn"; elBtnIntl.className = "vbtn";
+  elViewUs.style.display = "block"; elViewCa.style.display = "none"; elViewIntl.style.display = "none";
+  drawUS();
+});
+
+elBtnCa.addEventListener("click", function() {
+  elBtnCa.className = "vbtn on"; elBtnUs.className = "vbtn"; elBtnIntl.className = "vbtn";
+  elViewCa.style.display = "block"; elViewUs.style.display = "none"; elViewIntl.style.display = "none";
+  drawCA();
+});
+
+elBtnIntl.addEventListener("click", function() {
+  elBtnIntl.className = "vbtn on"; elBtnUs.className = "vbtn"; elBtnCa.className = "vbtn";
+  elViewIntl.style.display = "block"; elViewUs.style.display = "none"; elViewCa.style.display = "none";
+  drawIntl();
+});
+
+initSidebarRefs();
+initIntlSidebarRefs();
+initCaSidebarRefs();
+drawUS();
+</script>
+</body>
+</html>
